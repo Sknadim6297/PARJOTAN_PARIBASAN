@@ -1,0 +1,2 @@
+# The repository is not an Apache document root. Use only frontend/dist and backend/public.
+Require all denied
