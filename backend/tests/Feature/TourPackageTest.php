@@ -51,6 +51,44 @@ class TourPackageTest extends TestCase
         $this->postJson(self::ENDPOINT, $this->payload(['price_per_person_rupees' => '0', 'seat_capacity' => 0]))->assertUnprocessable()->assertJsonValidationErrors(['price_per_person_rupees', 'seat_capacity']);
     }
 
+    public function test_pricing_is_saved_in_paise_and_gst_is_rounded_half_up_on_edit(): void
+    {
+        $this->actingAs($this->user(Role::ADMIN, 'admin@example.test'), 'sanctum');
+        $packageId = $this->postJson(self::ENDPOINT, $this->payload(['price_per_person_rupees' => '12000', 'gst_percentage' => '5']))
+            ->assertCreated()
+            ->assertJsonPath('data.price_per_person_paise', 1_200_000)
+            ->assertJsonPath('data.gst_amount_paise', 60_000)
+            ->assertJsonPath('data.total_price_paise', 1_260_000)
+            ->json('data.id');
+
+        $this->assertDatabaseHas('tour_packages', [
+            'public_id' => $packageId,
+            'price_per_person_paise' => 1_200_000,
+            'gst_percentage' => '5.00',
+            'gst_amount_paise' => 60_000,
+            'total_price_paise' => 1_260_000,
+        ]);
+
+        // At 2.50%, 180 paise yields exactly 4.5 paise of GST.
+        $this->putJson(self::ENDPOINT.'/'.$packageId, $this->payload(['price_per_person_rupees' => '1.80', 'gst_percentage' => '2.50']))
+            ->assertOk()
+            ->assertJsonPath('data.gst_amount_paise', 5)
+            ->assertJsonPath('data.total_price_paise', 185);
+
+        $this->assertDatabaseHas('tour_packages', [
+            'public_id' => $packageId,
+            'price_per_person_paise' => 180,
+            'gst_percentage' => '2.50',
+            'gst_amount_paise' => 5,
+            'total_price_paise' => 185,
+        ]);
+
+        $this->getJson(self::ENDPOINT.'/'.$packageId)
+            ->assertOk()
+            ->assertJsonPath('data.gst_amount_paise', 5)
+            ->assertJsonPath('data.total_price_paise', 185);
+    }
+
     public function test_images_are_validated_and_stored_privately(): void
     {
         Storage::fake('local'); $this->actingAs($this->user(Role::ADMIN, 'admin@example.test'), 'sanctum');

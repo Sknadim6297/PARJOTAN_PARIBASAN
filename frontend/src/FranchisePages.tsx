@@ -9,6 +9,7 @@ import { getFranchiseData, getFranchiseFinancialSummary, getMasterFranchiseOptio
 import type { FinancialSummary, Franchise, FranchiseFields, FranchiseList, MasterFranchise, PaymentList } from './api'
 import { franchiseSchema } from './formSchemas'
 import { franchiseLink } from './navigation'
+import { ListingPagination, ResponsiveListing } from './ResponsiveListing'
 import { Breadcrumbs, EmptyState, ErrorState, LoadingState, PageContainer, Toast } from './ui'
 import { useInlineForm, ValidatedField } from './ValidatedField'
 
@@ -66,7 +67,27 @@ export function FranchiseListPage({ onSessionExpired }: SessionProps) {
       </form>
       {!result && <LoadingState message="Loading Franchises…" />}
       {result && 'error' in result && <ErrorState message="Could not load Franchises." retry={retry} />}
-      {result && 'data' in result && <>{result.data.data.length === 0 ? <EmptyState title={search || sponsor ? 'No matching Franchises' : 'No Franchises on this page'}>{page > 1 ? <Link to={pageLink(1)}>Go to the first page</Link> : 'Add a Franchise to get started.'}</EmptyState> : <div className="master-table-scroll" tabIndex={0} role="region" aria-label="Franchise table"><table className="master-table"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Sponsor</th><th>Registered</th><th>Status</th></tr></thead><tbody>{result.data.data.map((profile) => <tr key={profile.id}><td><Link to={base + '/' + profile.id}>{profile.id}</Link></td><td>{profile.name}</td><td>{profile.email}</td><td><Link to="/network/master-franchises">{profile.sponsor.name}<br /><small>{profile.sponsor.id}</small></Link></td><td>{dateFormat.format(new Date(profile.registration_date))}</td><td><span className="badge master-status">{profile.status}</span></td></tr>)}</tbody></table></div>}{result.data.meta.total > 0 && <nav className="master-pagination" aria-label="Franchise pagination"><span>{result.data.meta.total} results</span><div>{page > 1 && <Link className="btn secondary" to={pageLink(page - 1)}>Previous</Link>}<span>Page {page} of {result.data.meta.last_page}</span>{page < result.data.meta.last_page && <Link className="btn secondary" to={pageLink(page + 1)}>Next</Link>}</div></nav>}</>}
+      {result && 'data' in result && <>
+        {result.data.data.length === 0 ? (
+          <EmptyState title={search || sponsor ? 'No matching Franchises' : 'No Franchises on this page'}>
+            {page > 1 ? <Link to={pageLink(1)}>Go to the first page</Link> : 'Add a Franchise to get started.'}
+          </EmptyState>
+        ) : (
+          <ResponsiveListing label="Franchise records" items={result.data.data} rowKey={(profile) => profile.id} columns={[
+            { label: 'ID', card: 'identity', render: (profile) => <Link to={base + '/' + profile.id}>{profile.id}</Link> },
+            { label: 'Name', card: 'title', render: (profile) => profile.name },
+            { label: 'Email', render: (profile) => profile.email },
+            { label: 'Sponsor', render: (profile) => <Link to="/network/master-franchises">{profile.sponsor.name}<br /><small>{profile.sponsor.id}</small></Link> },
+            { label: 'Registered', render: (profile) => dateFormat.format(new Date(profile.registration_date)) },
+            { label: 'Status', card: 'status', render: (profile) => <span className="badge master-status">{profile.status}</span> },
+            { label: 'Actions', card: 'actions', render: (profile) => <div className="table-actions">
+              <Link className="btn secondary" to={base + '/' + profile.id}>View</Link>
+              <Link className="btn secondary" to={base + '/' + profile.id + '/edit'}>Edit</Link>
+            </div> },
+          ]} />
+        )}
+        <ListingPagination label="Franchise pagination" page={page} lastPage={result.data.meta.last_page} total={result.data.meta.total} pageLink={pageLink} />
+      </>}
     </section>
   </Page>
 }

@@ -7,6 +7,7 @@ import { getMasterFranchiseData, saveMasterFranchise, statusOf } from './api'
 import type { MasterFranchise, MasterFranchiseFields, MasterFranchiseList } from './api'
 import { masterFranchiseSchema } from './formSchemas'
 import { masterFranchiseLink } from './navigation'
+import { ListingPagination, ResponsiveListing } from './ResponsiveListing'
 import { Breadcrumbs, EmptyState, ErrorState, LoadingState, PageContainer, Toast } from './ui'
 import { useInlineForm, ValidatedField } from './ValidatedField'
 
@@ -99,33 +100,20 @@ export function MasterFranchiseListPage({ onSessionExpired }: SessionProps) {
                   : search ? 'Try a different search.' : 'Add a Master Franchise to get started.'}
               </EmptyState>
             ) : (
-              <div className="master-table-scroll" tabIndex={0} role="region" aria-label="Master Franchise table">
-                <table className="master-table" aria-label="Master Franchises">
-                  <thead><tr>
-                    <th scope="col">ID</th><th scope="col">Name</th><th scope="col">Email</th>
-                    <th scope="col">Mobile</th><th scope="col">Registered</th><th scope="col">Status</th>
-                  </tr></thead>
-                  <tbody>{result.data.data.map((profile) => (
-                    <tr key={profile.id}>
-                      <td><Link to={base + '/' + profile.id}>{profile.id}</Link></td>
-                      <td>{profile.name}</td><td>{profile.email}</td><td>{profile.mobile}</td>
-                      <td>{dateFormat.format(new Date(profile.registration_date))}</td>
-                      <td><span className="badge master-status">{profile.status}</span></td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </div>
+              <ResponsiveListing label="Master Franchise records" items={result.data.data} rowKey={(profile) => profile.id} columns={[
+                { label: 'ID', card: 'identity', render: (profile) => <Link to={base + '/' + profile.id}>{profile.id}</Link> },
+                { label: 'Name', card: 'title', render: (profile) => profile.name },
+                { label: 'Email', render: (profile) => profile.email },
+                { label: 'Mobile', render: (profile) => profile.mobile },
+                { label: 'Registered', render: (profile) => dateFormat.format(new Date(profile.registration_date)) },
+                { label: 'Status', card: 'status', render: (profile) => <span className="badge master-status">{profile.status}</span> },
+                { label: 'Actions', card: 'actions', render: (profile) => <div className="table-actions">
+                  <Link className="btn secondary" to={base + '/' + profile.id}>View</Link>
+                  <Link className="btn secondary" to={base + '/' + profile.id + '/edit'}>Edit</Link>
+                </div> },
+              ]} />
             )}
-            {result.data.meta.total > 0 && (
-              <nav className="master-pagination" aria-label="Master Franchise pagination">
-                <span>{result.data.meta.total} results</span>
-                <div>
-                  {page > 1 && <Link className="btn secondary" to={pageLink(page - 1)}>Previous</Link>}
-                  <span>Page {page} of {result.data.meta.last_page}</span>
-                  {page < result.data.meta.last_page && <Link className="btn secondary" to={pageLink(page + 1)}>Next</Link>}
-                </div>
-              </nav>
-            )}
+            <ListingPagination label="Master Franchise pagination" page={page} lastPage={result.data.meta.last_page} total={result.data.meta.total} pageLink={pageLink} />
           </>
         )}
       </section>
@@ -288,7 +276,12 @@ export function MasterFranchiseProfilePage({ mode, onSessionExpired }: SessionPr
         <section className="panel master-panel" aria-labelledby="associated-franchises-title">
           <h2 id="associated-franchises-title">Associated Franchises</h2>
           {!profile.franchises?.length ? <EmptyState title="No associated Franchises">This Master Franchise has not registered any Franchises.</EmptyState> :
-            <div className="master-table-scroll" tabIndex={0} role="region" aria-label="Associated Franchises table"><table className="master-table"><thead><tr><th>ID</th><th>Name</th><th>Registered</th><th>Status</th></tr></thead><tbody>{profile.franchises.map((franchise) => <tr key={franchise.id}><td><Link to={'/network/franchises/' + franchise.id}>{franchise.id}</Link></td><td>{franchise.name}</td><td>{dateFormat.format(new Date(franchise.registration_date))}</td><td><span className="badge master-status">{franchise.status}</span></td></tr>)}</tbody></table></div>}
+            <ResponsiveListing label="Associated Franchises" items={profile.franchises} rowKey={(franchise) => franchise.id} columns={[
+              { label: 'ID', card: 'identity', render: (franchise) => <Link to={'/network/franchises/' + franchise.id}>{franchise.id}</Link> },
+              { label: 'Name', card: 'title', render: (franchise) => franchise.name },
+              { label: 'Registered', render: (franchise) => dateFormat.format(new Date(franchise.registration_date)) },
+              { label: 'Status', card: 'status', render: (franchise) => <span className="badge master-status">{franchise.status}</span> },
+            ]} />}
         </section>
         </>
       )}

@@ -76,13 +76,19 @@ class TourPackageController extends Controller
     {
         if (is_string($request->input('facilities'))) $request->merge(['facilities' => json_decode($request->input('facilities'), true) ?: []]);
         if (is_string($request->input('itinerary'))) $request->merge(['itinerary' => json_decode($request->input('itinerary'), true) ?: []]);
+        if (is_string($request->input('remove_image_ids'))) {
+            $request->merge(['remove_image_ids' => json_decode($request->input('remove_image_ids'), true) ?? $request->input('remove_image_ids')]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'], 'destination' => ['required', 'string', 'max:255'], 'category' => ['required', Rule::in(['domestic', 'international'])], 'description' => ['nullable', 'string', 'max:10000'],
             'days' => ['required', 'integer', 'min:1', 'max:365'], 'nights' => ['required', 'integer', 'min:0', 'max:364'], 'departure_date' => ['required', 'date'], 'return_date' => ['required', 'date', 'after_or_equal:departure_date'],
             'price_per_person_rupees' => ['required', 'numeric', 'gt:0', 'regex:/^\d+(?:\.\d{1,2})?$/D'], 'gst_percentage' => ['required', 'numeric', 'min:0', 'max:100', 'regex:/^\d+(?:\.\d{1,2})?$/D'], 'seat_capacity' => ['required', 'integer', 'min:1', 'max:100000'],
             'facilities' => ['nullable', 'array'], 'facilities.*' => [Rule::in(['hotel_accommodation', 'transportation', 'breakfast', 'lunch', 'dinner', 'sightseeing', 'tour_guide'])], 'accommodation_details' => ['nullable', 'string', 'max:5000'], 'transportation_details' => ['nullable', 'string', 'max:5000'], 'inclusions' => ['nullable', 'string', 'max:10000'], 'exclusions' => ['nullable', 'string', 'max:10000'],
             'itinerary' => ['nullable', 'array', 'max:365'], 'itinerary.*.day_number' => ['required', 'integer', 'min:1', 'max:365'], 'itinerary.*.title' => ['required', 'string', 'max:255'], 'itinerary.*.description' => ['nullable', 'string', 'max:5000'],
-            'images' => ['nullable', 'array', 'max:20'], 'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'], 'remove_image_ids' => ['nullable'], 'cover_image_id' => ['nullable', 'integer'], 'cover_image_index' => ['nullable', 'integer', 'min:0'],
+            'images' => ['nullable', 'array', 'max:20'], 'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'remove_image_ids' => ['nullable', 'array', 'list'], 'remove_image_ids.*' => ['integer', 'min:1'],
+            'cover_image_id' => ['nullable', 'integer', 'min:1', 'prohibits:cover_image_index'],
+            'cover_image_index' => ['nullable', 'integer', 'min:0'],
         ]);
         $departure = new \DateTimeImmutable($data['departure_date']); $return = new \DateTimeImmutable($data['return_date']);
         if ((int) $data['nights'] !== (int) $data['days'] - 1 || $return->diff($departure)->days !== (int) $data['days'] - 1) throw ValidationException::withMessages(['return_date' => 'Return date and nights must match the selected tour duration.']);

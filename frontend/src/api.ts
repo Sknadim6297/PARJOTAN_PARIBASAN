@@ -244,8 +244,8 @@ export async function recordFranchisePayment(id: string, values: PaymentInput) {
   return (await api.post<{ data: PaymentTransaction }>('/api/admin/franchises/' + encodeURIComponent(id) + '/payments', values)).data.data
 }
 
-export async function getPendingPayments(signal?: AbortSignal) {
-  return (await api.get<PaymentList>('/api/admin/payments?status=pending_approval', { signal })).data
+export async function getPendingPayments(signal?: AbortSignal, page = 1) {
+  return (await api.get<PaymentList>('/api/admin/payments', { signal, params: { status: 'pending_approval', page } })).data
 }
 
 export async function approvePayment(paymentId: string) {
@@ -263,10 +263,12 @@ export async function getTourPackageData<T>(suffix: string, signal?: AbortSignal
 export async function saveTourPackage(values: TourPackageInput, id?: string) {
   await api.get('/sanctum/csrf-cookie')
   const form = new FormData()
-  const scalar: Record<string, unknown> = { ...values, facilities: JSON.stringify(values.facilities), itinerary: JSON.stringify(values.itinerary), remove_image_ids: JSON.stringify(values.remove_image_ids ?? []) }
-  delete scalar.images
-  Object.entries(scalar).forEach(([key, value]) => { if (value !== undefined) form.append(key, String(value)) })
-  values.images.forEach((file) => form.append('images[]', file))
+  const { images, facilities, itinerary, remove_image_ids, ...fields } = values
+  Object.entries(fields).forEach(([key, value]) => { if (value !== undefined) form.append(key, String(value)) })
+  form.append('facilities', JSON.stringify(facilities))
+  form.append('itinerary', JSON.stringify(itinerary))
+  if (remove_image_ids?.length) form.append('remove_image_ids', JSON.stringify(remove_image_ids))
+  images.forEach((file) => form.append('images[]', file))
   if (id) form.append('_method', 'PUT')
   const response = await api.post<{ data: TourPackage }>(tourPackageEndpoint + (id ? '/' + encodeURIComponent(id) : ''), form)
   return response.data.data
